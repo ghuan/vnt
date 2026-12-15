@@ -37,10 +37,18 @@ jobs:
         with:
           key: linux-musl
 
-      - name: Build vnt-cli / vn-link-cli
+      - name: Build vnt-cli
         run: |
-          cargo build --release --target x86_64-unknown-linux-musl -p vnt-cli -p vn-link-cli
-          strip target/x86_64-unknown-linux-musl/release/vnt-cli target/x86_64-unknown-linux-musl/release/vn-link-cli
+          cargo build --release --target x86_64-unknown-linux-musl -p vnt-cli
+          strip target/x86_64-unknown-linux-musl/release/vnt-cli
+
+      # 注意：vnt-cli 与 vn-link-cli 必须分开编译。
+      # 一起编译时 cargo 会把 vnt-cli 的 integrated_tun 等特性合并进共享依赖 vnt，
+      # 导致 vn-link（不带 tun 特性，用 Vnt::new_device）反而编译失败。
+      - name: Build vn-link-cli
+        run: |
+          cargo build --release --target x86_64-unknown-linux-musl -p vn-link-cli
+          strip target/x86_64-unknown-linux-musl/release/vn-link-cli
           ls -la target/x86_64-unknown-linux-musl/release/
 
       - uses: actions/upload-artifact@v4
@@ -62,9 +70,13 @@ jobs:
         with:
           key: windows-msvc
 
-      - name: Build vnt-cli / vn-link-cli
+      - name: Build vnt-cli
         shell: pwsh
-        run: cargo build --release --target x86_64-pc-windows-msvc -p vnt-cli -p vn-link-cli
+        run: cargo build --release --target x86_64-pc-windows-msvc -p vnt-cli
+
+      - name: Build vn-link-cli
+        shell: pwsh
+        run: cargo build --release --target x86_64-pc-windows-msvc -p vn-link-cli
 
       - name: Fetch wintun.dll
         shell: pwsh
