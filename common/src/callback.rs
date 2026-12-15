@@ -25,8 +25,9 @@ impl VntCallback for VntHandler {
     }
 
     fn register(&self, info: RegisterInfo) -> bool {
+        let virtual_ip = info.virtual_ip;
         println!("register {}", style(info).green());
-        crate::gaohuan::on_registered(info.virtual_ip);
+        crate::gaohuan::on_registered(virtual_ip);
         true
     }
 

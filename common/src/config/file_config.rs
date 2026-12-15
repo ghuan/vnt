@@ -78,7 +78,7 @@ impl Default for FileConfig {
             use_channel: "all".to_string(),
             #[cfg(feature = "ip_proxy")]
             no_proxy: false,
-            server_encrypt: gaohuan::DEFAULT_SERVER_ENCRYPT,
+            server_encrypt: gaohuan::default_server_encrypt(),
             cipher_model: None,
             finger: false,
             punch_model: "all".to_string(),
@@ -103,7 +103,7 @@ pub fn read_config(file_path: &str) -> anyhow::Result<(Config, Vec<String>, bool
     // gaohuan: 记录配置文件路径，自动解析出的字段会尝试写回这个文件
     gaohuan::init(Some(file_path));
     let conf = std::fs::read_to_string(file_path)?;
-    let file_conf = match serde_yaml::from_str::<FileConfig>(&conf) {
+    let mut file_conf = match serde_yaml::from_str::<FileConfig>(&conf) {
         Ok(val) => val,
         Err(e) => {
             log::error!("serde_yaml::from_str {:?}", e);

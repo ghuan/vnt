@@ -16,45 +16,58 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Mutex;
 
-pub const DEFAULT_SERVER: &str = match option_env!("VNT_DEFAULT_SERVER") {
-    Some(v) => v,
-    None => "",
-};
-pub const DEFAULT_TOKEN: &str = match option_env!("VNT_DEFAULT_TOKEN") {
-    Some(v) => v,
-    None => "",
-};
-pub const DEFAULT_PASSWORD: &str = match option_env!("VNT_DEFAULT_PASSWORD") {
-    Some(v) => v,
-    None => "",
-};
-pub const DEFAULT_SERVER_ENCRYPT: bool = match option_env!("VNT_DEFAULT_SERVER_ENCRYPT") {
-    Some("1") | Some("true") => true,
-    _ => false,
-};
 pub const DEFAULT_MTU: u32 = 1410;
-pub const VERSION_SUFFIX: &str = match option_env!("VNT_BUILD_SUFFIX") {
-    Some(v) => v,
-    None => "",
-};
+
+// 说明：const 上下文里不能对 option_env! 的结果做 match（str 不是 structural-match），
+// 因此默认值用运行时函数读取；都是零开销的 &'static str。
+pub fn default_server() -> &'static str {
+    match option_env!("VNT_DEFAULT_SERVER") {
+        Some(v) => v,
+        None => "",
+    }
+}
+pub fn default_token() -> &'static str {
+    match option_env!("VNT_DEFAULT_TOKEN") {
+        Some(v) => v,
+        None => "",
+    }
+}
+pub fn default_password() -> &'static str {
+    match option_env!("VNT_DEFAULT_PASSWORD") {
+        Some(v) => v,
+        None => "",
+    }
+}
+pub fn default_server_encrypt() -> bool {
+    match option_env!("VNT_DEFAULT_SERVER_ENCRYPT") {
+        Some("1") | Some("true") => true,
+        _ => false,
+    }
+}
+pub fn version_suffix() -> &'static str {
+    match option_env!("VNT_BUILD_SUFFIX") {
+        Some(v) => v,
+        None => "",
+    }
+}
 
 pub fn server_address(fallback: &str) -> String {
-    if DEFAULT_SERVER.is_empty() {
+    if default_server().is_empty() {
         fallback.to_string()
     } else {
-        DEFAULT_SERVER.to_string()
+        default_server().to_string()
     }
 }
 
 pub fn token() -> String {
-    DEFAULT_TOKEN.to_string()
+    default_token().to_string()
 }
 
 pub fn password() -> Option<String> {
-    if DEFAULT_PASSWORD.is_empty() {
+    if default_password().is_empty() {
         None
     } else {
-        Some(DEFAULT_PASSWORD.to_string())
+        Some(default_password().to_string())
     }
 }
 
@@ -131,7 +144,9 @@ pub fn init(config_path: Option<&str>) {
 }
 
 fn state_path() -> Option<PathBuf> {
-    ctx(|c| c.state_dir.clone()).map(|d| d.join(STATE_FILE))
+    ctx(|c| c.state_dir.clone())
+        .flatten()
+        .map(|d| d.join(STATE_FILE))
 }
 
 fn state_load(key: &str) -> Option<String> {

@@ -1,7 +1,7 @@
 use crate::args_parse::{ips_parse, out_ips_parse};
 #[cfg(feature = "command")]
 use crate::command;
-use crate::{config, generated_serial_number};
+use crate::{config, gaohuan, generated_serial_number};
 use anyhow::anyhow;
 use console::style;
 use getopts::Options;
@@ -190,7 +190,7 @@ pub fn parse_args_config() -> anyhow::Result<Option<(Config, Vec<String>, bool)>
             .opt_get("w")
             .unwrap()
             .or_else(gaohuan::password);
-        let server_encrypt = matches.opt_present("W") || gaohuan::DEFAULT_SERVER_ENCRYPT;
+        let server_encrypt = matches.opt_present("W") || gaohuan::default_server_encrypt();
         #[cfg(not(feature = "server_encrypt"))]
         {
             if server_encrypt {
@@ -330,12 +330,12 @@ pub fn parse_args_config() -> anyhow::Result<Option<(Config, Vec<String>, bool)>
         )?;
         (config, vnt_mapping_list, cmd)
     };
-    println!("version {}{}", vnt::VNT_VERSION, gaohuan::VERSION_SUFFIX);
+    println!("version {}{}", vnt::VNT_VERSION, gaohuan::version_suffix());
     println!("Serial:{}", generated_serial_number::SERIAL_NUMBER);
     log::info!(
         "version:{}{},Serial:{}",
         vnt::VNT_VERSION,
-        gaohuan::VERSION_SUFFIX,
+        gaohuan::version_suffix(),
         generated_serial_number::SERIAL_NUMBER
     );
     Ok(Some((config, vnt_link_config, cmd)))
@@ -404,7 +404,7 @@ fn print_usage(program: &str, _opts: Options) {
     // 获取系统语言  Locale::user_default().unwrap_or_else(|_| Locale::default());
     let language = get_locale().unwrap_or_else(|| String::from("en-US"));
     println!("Usage: {} [options]", program);
-    println!("version:{}{}", vnt::VNT_VERSION, gaohuan::VERSION_SUFFIX);
+    println!("version:{}{}", vnt::VNT_VERSION, gaohuan::version_suffix());
     println!("Serial:{}", generated_serial_number::SERIAL_NUMBER);
     println!("Options:");
     println!(
