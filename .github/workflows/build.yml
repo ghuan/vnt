@@ -1,0 +1,83 @@
+# gaohuan 个性化编译：从上游 vnt-dev/VNT 的 v1.2.17 标签拉源码，套用本分支里的补丁后编译。
+# 凭据不进源码：默认服务器/token/密码放在仓库的 Actions Secrets 里，编译时通过环境变量注入。
+# 产物：Linux (musl 静态) 与 Windows (msvc) 的 vnt-cli / vn-link-cli，挂在 Actions Artifacts。
+
+name: build-gaohuan
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [gaohuan]
+    tags: ['gaohuan-*']
+
+permissions:
+  contents: write
+
+env:
+  VNT_DEFAULT_SERVER: ${{ secrets.VNT_DEFAULT_SERVER }}
+  VNT_DEFAULT_TOKEN: ${{ secrets.VNT_DEFAULT_TOKEN }}
+  VNT_DEFAULT_PASSWORD: ${{ secrets.VNT_DEFAULT_PASSWORD }}
+  VNT_DEFAULT_SERVER_ENCRYPT: '1'
+  VNT_BUILD_SUFFIX: '-gaohuan.1'
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install musl tools
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-musl
+
+      - name: Build vnt-cli / vn-link-cli
+        run: |
+          cargo build --release --target x86_64-unknown-linux-musl -p vnt-cli -p vn-link-cli
+          strip target/x86_64-unknown-linux-musl/release/vnt-cli target/x86_64-unknown-linux-musl/release/vn-link-cli
+          ls -la target/x86_64-unknown-linux-musl/release/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vnt-gaohuan-linux-x64
+          if-no-files-found: error
+          path: |
+            target/x86_64-unknown-linux-musl/release/vnt-cli
+            target/x86_64-unknown-linux-musl/release/vn-link-cli
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-msvc
+
+      - name: Build vnt-cli / vn-link-cli
+        shell: pwsh
+        run: cargo build --release --target x86_64-pc-windows-msvc -p vnt-cli -p vn-link-cli
+
+      - name: Fetch wintun.dll
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri 'https://www.wintun.net/builds/wintun-0.14.1.zip' -OutFile wintun.zip
+          Expand-Archive -Path wintun.zip -DestinationPath wintun
+          Copy-Item wintun/wintun/bin/amd64/wintun.dll target/x86_64-pc-windows-msvc/release/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vnt-gaohuan-windows-x64
+          if-no-files-found: error
+          path: |
+            target/x86_64-pc-windows-msvc/release/vnt-cli.exe
+            target/x86_64-pc-windows-msvc/release/vn-link-cli.exe
+            target/x86_64-pc-windows-msvc/release/wintun.dll
