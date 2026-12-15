@@ -118,9 +118,19 @@ pub fn read_config(file_path: &str) -> anyhow::Result<(Config, Vec<String>, bool
         return Err(anyhow!("token is_empty"));
     }
 
-    // gaohuan: device_id / name 留空则自动解析并固化
-    if file_conf.device_id.trim().is_empty() {
+    // gaohuan: device_id 不能只看反序列化后的值——serde 的 default 会预填 get_device_id()
+    // （在容器里落在临时目录，重建即丢）。这里直接检查配置文件原文里有没有 device_id 行，
+    // 没写就走状态文件优先的解析链，保证设备身份跨容器重建保持不变。
+    // 必须先于 name 解析：name 的规律回退（vnt-xxxx）由 device_id 派生。
+    let explicit_device_id = conf
+        .lines()
+        .any(|l| l.trim_start().starts_with("device_id:"));
+    if !explicit_device_id {
         file_conf.device_id = gaohuan::resolve_device_id(String::new());
+    }
+    // gaohuan: name 留空则自动解析并固化
+    if file_conf.name.trim().is_empty() {
+        file_conf.name = gaohuan::resolve_name(String::new(), &file_conf.device_id);
     }
     if file_conf.name.trim().is_empty() {
         file_conf.name = gaohuan::resolve_name(String::new(), &file_conf.device_id);
